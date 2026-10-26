@@ -1,0 +1,58 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+
+# superevent is a static library by default, so even its PRIVATE dependencies end up in the
+# exported link interface (as $<LINK_ONLY:...>) and must be locatable by consumers.
+find_dependency(OpenCV COMPONENTS core highgui features2d calib3d)
+
+# LibTorch usually lives outside the default search prefixes, and this package's ABI is tied to the
+# exact distribution it was compiled against. Prefer an explicit -DTorch_DIR=..., then the
+# Torch_DIR environment variable (which by this project's convention names the LibTorch root, see
+# README), and fall back to the distribution this package was built with.
+if(NOT DEFINED Torch_DIR)
+    if(EXISTS "$ENV{Torch_DIR}/share/cmake/Torch/TorchConfig.cmake")
+        set(Torch_DIR "$ENV{Torch_DIR}/share/cmake/Torch")
+    elseif(EXISTS "$ENV{Torch_DIR}/TorchConfig.cmake")
+        set(Torch_DIR "$ENV{Torch_DIR}")
+    else()
+        set(Torch_DIR "@Torch_DIR@")
+    endif()
+endif()
+find_dependency(Torch)
+find_dependency(Boost COMPONENTS filesystem)
+find_dependency(glog CONFIG)
+
+# The core library links MetavisionSDK::base whenever OpenEB is enabled; the event loaders
+# additionally need the core and stream components.
+if(@SUPEREVENT_HAS_OPENEB@)
+    set(_superevent_metavision_components base)
+    if(@SUPEREVENT_HAS_EVENT_LOADERS@)
+        list(APPEND _superevent_metavision_components core stream)
+    endif()
+    find_dependency(MetavisionSDK COMPONENTS ${_superevent_metavision_components})
+    unset(_superevent_metavision_components)
+endif()
+
+if(@SUPEREVENT_HAS_EVENT_LOADERS@)
+    if(@SUPEREVENT_HAS_H5CPP@)
+        # FindHDF5 interrogates the HDF5 installation by try_compile()ing a C file, so C must be an
+        # enabled language even for consumers that are otherwise C++-only.
+        get_property(_superevent_languages GLOBAL PROPERTY ENABLED_LANGUAGES)
+        list(FIND _superevent_languages "C" _superevent_c_index)
+        if(_superevent_c_index EQUAL -1)
+            enable_language(C)
+        endif()
+        unset(_superevent_languages)
+        unset(_superevent_c_index)
+        find_dependency(HDF5 COMPONENTS C HL)
+        find_package(h5cpp QUIET)
+        if(NOT h5cpp_FOUND AND TARGET HDF5::HDF5 AND NOT TARGET h5cpp::h5cpp)
+            add_library(h5cpp::h5cpp ALIAS HDF5::HDF5)
+        endif()
+    endif()
+endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/supereventTargets.cmake")
+
+check_required_components(superevent)
