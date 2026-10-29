@@ -37,7 +37,7 @@ SuperLitE requires input dimensions divisible by 8, SuperEvent+ by 40. Both mode
 
 Optional, but recommended (enabled by default; set the flag in brackets to `OFF` to disable):
 - TensorRT 10.11.0.33 for SuperLitE (`-DUSE_SUPERLITE`)
-- [OpenEB SoA variant](https://github.com/yannickBurkhardt/openeb-soa) for Prophesee cameras and `.raw` recordings (`-DHAVE_OPENEB`)
+- [OpenEB SoA variant](https://github.com/ethz-mrl/openeb-soa) for Prophesee cameras and `.raw` recordings (`-DHAVE_OPENEB`)
 - [h5cpp](https://github.com/ess-dmsc/h5cpp) for `.h5` recordings (`-DHAVE_H5CPP`)
 
 For the example: yaml-cpp. For the tests: GoogleTest.
